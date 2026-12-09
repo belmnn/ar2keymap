@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>AR2 Key Spot Editor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: the field map fills the left; a work column on the right holds the selected spot, the change list and the code to send back. */
+:root {
+  color-scheme: dark;
+  --bg: #11161a;
+  --panel: #182026;
+  --panel-2: #1f2930;
+  --line: #2c3740;
+  --fg: #e7eae4;
+  --muted: #8f9ba2;
+  --accent: #f3b43f;
+  --moved: #5ad1ff;
+  --gone: #ff6b5e;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --body: "Barlow", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 var(--body); box-sizing: border-box;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 14px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+button, select, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto minmax(0, 1fr); gap: 12px 16px; height: 100%; max-width: 1600px; margin: 0 auto; }
+header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+h1 { font-family: var(--display); font-weight: 700; font-size: 28px; letter-spacing: .02em; text-transform: uppercase; margin: 0; line-height: 1; }
+header p { margin: 0; color: var(--muted); font-size: 14px; }
+
+.mapwrap { position: relative; min-height: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #0c1114; touch-action: none; cursor: grab; }
+.mapwrap.panning { cursor: grabbing; }
+.mapwrap.placing { cursor: crosshair; }
+.stage { position: absolute; left: 0; top: 0; width: 2000px; height: 1850px; transform-origin: 0 0; }
+.stage img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
+svg.links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+svg.links line { stroke: var(--moved); stroke-dasharray: 6 5; }
+.ghost { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px dashed var(--moved); pointer-events: none; transform: scale(var(--inv)); }
+
+.mk { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%) scale(var(--inv)); width: 16px; height: 16px; padding: 0; border-radius: 50%;
+  background: var(--c); border: 2px solid rgba(0,0,0,.75); box-shadow: 0 1px 3px rgba(0,0,0,.6); cursor: grab; touch-action: none; }
+.mk.d { width: 22px; height: 22px; border-radius: 6px; background: #111a1f; border: 4px solid var(--c); }
+.mk.photo::after { content: ""; position: absolute; right: -5px; top: -5px; width: 7px; height: 7px; border-radius: 50%; background: #fff; border: 1.5px solid #111; }
+.mk.moved { box-shadow: 0 0 0 3px var(--moved), 0 1px 3px rgba(0,0,0,.6); }
+.mk.gone { opacity: .45; box-shadow: 0 0 0 3px var(--gone); }
+.mk.new { box-shadow: 0 0 0 3px var(--accent), 0 1px 3px rgba(0,0,0,.6); }
+.mk.sel { outline: 2px solid #fff; outline-offset: 3px; z-index: 5; }
+.mk.dim { opacity: .14; pointer-events: none; }
+.mk.dragging { cursor: grabbing; z-index: 6; }
+.tag { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 4px); white-space: nowrap; pointer-events: none;
+  font: 600 12px/1.2 var(--body); background: rgba(14,19,23,.9); color: var(--fg); padding: 1px 6px; border-radius: 4px; display: none; }
+.mk:hover .tag, .mk.sel .tag, .labels .mk:not(.dim) .tag { display: block; }
+
+.zoom { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
+.zoom button { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: rgba(24,32,38,.92); font-size: 20px; cursor: pointer; }
+.hint { position: absolute; left: 10px; top: 10px; background: rgba(14,19,23,.88); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 13px; color: var(--muted); max-width: calc(100% - 20px); }
+.hint b { color: var(--accent); font-weight: 600; }
+
+aside { min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.card h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 18px; letter-spacing: .04em; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+.sw { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid rgba(0,0,0,.6); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.muted { color: var(--muted); font-size: 13px; margin: 0; }
+label.tick { display: flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+select, input[type="text"], textarea { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-width: 0; }
+select { flex: 1; }
+input[type="text"] { width: 100%; }
+.btn { border: 1px solid var(--line); background: var(--panel-2); border-radius: 7px; padding: 6px 11px; cursor: pointer; font-size: 14px; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #1b1408; font-weight: 600; }
+.btn.danger:hover { border-color: var(--gone); color: var(--gone); }
+.btn[disabled] { opacity: .45; cursor: default; border-color: var(--line); }
+.coords { font: 500 13px var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); }
+.changes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 210px; overflow-y: auto; }
+.changes button { width: 100%; text-align: left; display: flex; gap: 8px; align-items: center; border: 0; background: transparent; padding: 4px 6px; border-radius: 6px; cursor: pointer; font-size: 13.5px; }
+.changes button:hover { background: var(--panel-2); }
+.changes .what { margin-left: auto; font-size: 12px; color: var(--muted); }
+.changes .what.m { color: var(--moved); } .changes .what.r { color: var(--gone); } .changes .what.a { color: var(--accent); }
+textarea { width: 100%; height: 92px; resize: vertical; font: 500 12px/1.4 var(--mono); word-break: break-all; }
+.confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+
+@media (max-width: 820px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 62vh auto; height: auto; }
+  aside { overflow: visible; }
+}
+</style>
+
+<div class="app">
+  <header>
+    <h1>Key Spot Editor</h1>
+    <p>Drag any marker to where it really is. When you're done, copy the code and paste it to Claude.</p>
+  </header>
+
+  <div class="mapwrap" id="map">
+    <div class="stage" id="stage">
+      <img src="map.webp" alt="Apocalypse Rising 2 map" draggable="false">
+      <svg class="links" id="links" viewBox="0 0 2000 1850"></svg>
+      <div id="ghosts"></div>
+      <div id="marks"></div>
+    </div>
+    <div class="hint" id="hint">Drag a marker to move it. Drag the map to pan, scroll to zoom.</div>
+    <div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">&minus;</button></div>
+  </div>
+
+  <aside>
+    <section class="card">
+      <div class="row">
+        <select id="filter" aria-label="Show which key"></select>
+      </div>
+      <div class="row">
+        <label class="tick"><input type="checkbox" id="labels"> Show all labels</label>
+        <label class="tick"><input type="checkbox" id="doors" checked> Doors</label>
+      </div>
+    </section>
+
+    <section class="card" id="sel">
+      <h2>No spot picked</h2>
+      <p class="muted">Click a marker to see what it is, add a note, undo a move, or mark it as wrong.</p>
+    </section>
+
+    <section class="card">
+      <h2>Add a missing spot</h2>
+      <div class="row">
+        <select id="addKey" aria-label="Key for the new spot"></select>
+        <select id="addKind" aria-label="Kind of spot">
+          <option value="s">Key spawn</option><option value="e">Random event</option><option value="i">Infected drop</option><option value="c">In containers</option><option value="d">Door</option>
+        </select>
+      </div>
+      <button type="button" class="btn" id="addBtn">Place it on the map</button>
+    </section>
+
+    <section class="card">
+      <h2>Your changes <span class="muted" id="count">0</span></h2>
+      <ul class="changes" id="changes"></ul>
+      <textarea id="code" readonly aria-label="Code to paste to Claude" placeholder="Move a marker and the code appears here."></textarea>
+      <div class="row">
+        <button type="button" class="btn primary" id="copy" disabled>Copy code</button>
+        <button type="button" class="btn danger" id="resetAll" disabled>Undo everything</button>
+      </div>
+      <div class="confirm" id="confirm" hidden>Undo all your changes? <button type="button" class="btn danger" id="yes">Yes, undo all</button><button type="button" class="btn" id="no">Keep them</button></div>
+      <p class="muted" id="copied" aria-live="polite"></p>
+    </section>
+  </aside>
+</div>
+
+<script>
+const KEYS = [{"id":"mansion","name":"Mansion Door Key","color":"#fff200","doors":[[1655,510,"Improvised comms room",0]],"spawns":[[141,907,"s",0],[159,970,"e",0],[422,593,"e",0],[460,615,"s",1],[460,670,"s",0],[627,941,"s",0],[1083,1409,"s",0],[1167,395,"s",1],[1429,415,"e",0],[1513,532,"e",0],[1709,539,"e",0],[1928,1079,"s",0]]},{"id":"caveSafe","name":"Soviet Cave Safe Key","color":"#f2a705","doors":[[130,907,"Soviet Cave safe",0]],"spawns":[[156,972,"e",0],[426,591,"e",0],[462,608,"s",0],[466,668,"s",0],[624,930,"s",1],[905,511,"s",0],[1087,1408,"s",0],[1159,395,"s",0],[1504,532,"e",1],[1710,548,"e",0],[1647,512,"s",0]]},{"id":"militiaQ","name":"Militia Quarters Key","color":"#ed1c24","doors":[[1911,1076,"Commander's quarters",0]],"spawns":[[167,893,"s",0],[224,864,"s",0],[399,1003,"e",0],[487,984,"e",0],[494,734,"s",0],[906,513,"s",0],[1071,1389,"e",0]]},{"id":"militiaS","name":"Commander Safe Key","color":"#880015","doors":[[1911,1077,"Commander's safe, inside the quarters",0]],"spawns":[[166,903,"s",0],[213,870,"s",0],[414,1002,"e",0],[498,983,"e",0],[490,731,"s",0],[1075,1387,"e",0],[1447,392,"e",0]]},{"id":"hospital","name":"Ashland Hospital Keycard","color":"#94116c","doors":[[1008,1216,"Hospital",0]],"spawns":[[348,828,"i",1],[1104,1242,"i",0],[1450,762,"i",1],[1594,824,"e",1],[1920,1086,"c",1]]},{"id":"bounty","name":"Bountyfields Key","color":"#9335ef","doors":[[1447,1301,"Bountyfields trapdoor",1]],"spawns":[[740,685,"s",0],[945,849,"s",1],[1007,596,"i",0],[675,1092,"s",1]]},{"id":"arcade","name":"Fairview Arcade Key","color":"#f226af","doors":[[702,680,"Arcade basement",1]],"spawns":[[609,1452,"i",0],[693,845,"c",1],[966,1368,"c",0],[938,854,"c",1],[710,689,"i",1]]},{"id":"huron","name":"Huron General Store Key","color":"#01ff00","doors":[[257,1346,"General store",1]],"spawns":[[282,1086,"i",0],[282,648,"i",0],[540,842,"i",0],[995,594,"i",0],[1457,778,"i",0],[980,858,"c",1]]},{"id":"jrotc","name":"JROTC Camp Key","color":"#ff56f7","doors":[[1295,514,"Camp basement",1]],"spawns":[[1170,696,"s",1],[1182,599,"s",1],[1680,977,"s",1]]},{"id":"bank","name":"Deposit Box Key","color":"#ff7f27","doors":[[353,807,"Bank vault",0],[1036,1220,"Bank deposit boxes",0]],"spawns":[[635,1291,"i",1],[700,690,"i",1],[683,1495,"i",1],[1005,290,"c",1],[1152,1014,"i",1]]},{"id":"naskey","name":"NAS Keycard","color":"#00a2e8","doors":[[1196,621,"Keycard door",0]],"spawns":[[601,1245,"s",0],[1466,253,"s",0],[1068,1197,"i",0],[480,1100,"s",1],[1385,1006,"s",1]]},{"id":"magtec","name":"Magtec Key","color":"#22b14c","doors":[[1345,359,"Magtec",1]],"spawns":[[365,851,"e",1],[943,849,"e",1],[1102,1200,"e",1],[1510,1164,"e",1],[248,1359,"e",1],[1349,340,"e",0]]},{"id":"garage","name":"NAS Garage Keycard","color":"#ffaec9","doors":[[1203,670,"Garage building",0]],"spawns":[[329,822,"s",1],[736,696,"i",0],[1484,767,"i",0],[591,1247,"s",0],[384,1181,"s",1]]},{"id":"hustler","name":"Hustler Trunk Key","color":"#b5e61d","doors":[[1077,1256,"Hustler's car trunk, Police Department",0]],"spawns":[[646,673,"s",1]]},{"id":"costume","name":"Costume Trunk Key","color":"#b97a57","doors":[[757,739,"Costume Trunk, movie set",1]],"spawns":[[395,839,"i",1],[1416,327,"i",0],[291,1272,"c",1],[1450,762,"i",1],[1001,584,"c",1]]}];
+const PLACES = [["Military Prison",1005,290],["Casino",1238,312],["Magnolia",1450,330],["Magnolia Pier",1446,262],["JROTC Camp",1330,494],["Mansion",1662,503],["Swamp",1624,608],["Destroyer Shipwreck",783,463],["Water Treatment Plant",433,585],["Fairview",700,690],["Naval Air Station",1185,640],["Beaufort",360,800],["Salem",1450,762],["Fishing Camp",84,795],["Observatory",216,866],["Junkyard",975,870],["Radio Station",620,932],["Truck Stop",1200,880],["Geothermal Power Plant",1640,930],["Cargo Shipwreck",1840,868],["Ranger Station",307,994],["Grain Elevator",1377,998],["Lumber Yard",480,1100],["Coastal Bunkers",1900,1085],["Ashland",1050,1200],["Ashland Suburbs",870,1150],["Eden",1497,1130],["Lockport",1260,1230],["University",650,1215],["Military Relay",374,1178],["Bountyfields",1478,1293],["Huron",260,1340],["Regional Airport",700,1470],["Lighthouse",1062,1452],["Mines",1718,1345],["Smuggler Airstrip",1883,1458],["Halsey Island",560,990]];
+</script>
+<script>
+// ---- data: every spot gets a stable id the code refers to (key / list / index on the live map)
+const KIND = { s: "Key spawn", e: "Random event", i: "Infected drop", c: "In containers", d: "Door" };
+const spots = [];
+for (const k of KEYS) {
+  k.doors.forEach(([x, y, label, ph], i) => spots.push({ id: `${k.id}/d/${i}`, k, list: "d", i, kind: "d", x, y, ox: x, oy: y, label, ph }));
+  k.spawns.forEach(([x, y, t, ph], i) => spots.push({ id: `${k.id}/s/${i}`, k, list: "s", i, kind: t, x, y, ox: x, oy: y, ph }));
+}
+const near = (x, y) => {
+  let best = null;
+  for (const [n, px, py] of PLACES) { const d = Math.hypot(px - x, py - y); if (!best || d < best[1]) best = [n, d]; }
+  return best ? (best[1] < 70 ? `at ${best[0]}` : `near ${best[0]}`) : "";
+};
+const title = (s) => s.kind === "d" ? `${s.k.name}: ${s.label || "door"}` : `${s.k.name} · ${KIND[s.kind]}`;
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ---- saved progress (this browser only)
+const SAVE = "ar2-spot-editor-v3";
+let added = 0;
+function save() {
+  const out = spots.filter((s) => s.x !== s.ox || s.y !== s.oy || s.gone || s.note || s.isNew)
+    .map((s) => ({ id: s.id, x: s.x, y: s.y, gone: !!s.gone, note: s.note || "", isNew: !!s.isNew, key: s.k.id, kind: s.kind }));
+  try { localStorage.setItem(SAVE, JSON.stringify(out)); } catch {}
+}
+function load() {
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem(SAVE)) || []; } catch {}
+  for (const v of saved) {
+    if (v.isNew) { const k = KEYS.find((x) => x.id === v.key); if (k) addSpot(k, v.kind, v.x, v.y, v.note); continue; }
+    const s = spots.find((x) => x.id === v.id);
+    if (s) Object.assign(s, { x: v.x, y: v.y, gone: v.gone, note: v.note });
+  }
+}
+
+// ---- map view: pan and zoom
+const map = $("map"), stage = $("stage");
+const view = { z: 1, x: 0, y: 0 };
+function fit() {
+  const r = map.getBoundingClientRect();
+  view.z = Math.min(r.width / 2000, r.height / 1850);
+  view.x = (r.width - 2000 * view.z) / 2; view.y = (r.height - 1850 * view.z) / 2;
+  apply();
+}
+function apply() {
+  stage.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.z})`;
+  stage.style.setProperty("--inv", 1 / view.z);
+}
+function zoomAt(f, px, py) {
+  const nz = Math.min(4, Math.max(0.15, view.z * f));
+  view.x = px - (px - view.x) * nz / view.z; view.y = py - (py - view.y) * nz / view.z; view.z = nz; apply();
+}
+map.addEventListener("wheel", (e) => { e.preventDefault(); const r = map.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.18 : 1 / 1.18, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+$("zin").addEventListener("click", () => { const r = map.getBoundingClientRect(); zoomAt(1.4, r.width / 2, r.height / 2); });
+$("zout").addEventListener("click", () => { const r = map.getBoundingClientRect(); zoomAt(1 / 1.4, r.width / 2, r.height / 2); });
+const toMap = (cx, cy) => { const r = map.getBoundingClientRect(); return [Math.round((cx - r.left - view.x) / view.z), Math.round((cy - r.top - view.y) / view.z)]; };
+
+let pan = null, placing = null;
+map.addEventListener("pointerdown", (e) => {
+  if (e.target.closest(".mk, .zoom, .hint")) return;
+  if (placing) {
+    const [x, y] = toMap(e.clientX, e.clientY);
+    const s = addSpot(placing.k, placing.kind, x, y, "");
+    placing = null; map.classList.remove("placing"); setHint(); render(); pick(s); save(); return;
+  }
+  pan = { sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y }; map.classList.add("panning"); map.setPointerCapture(e.pointerId);
+});
+map.addEventListener("pointermove", (e) => { if (!pan) return; view.x = pan.vx + e.clientX - pan.sx; view.y = pan.vy + e.clientY - pan.sy; apply(); });
+map.addEventListener("pointerup", () => { pan = null; map.classList.remove("panning"); });
+
+// ---- markers
+const marks = $("marks");
+let selected = null;
+function addSpot(k, kind, x, y, note) {
+  added++;
+  const s = { id: `${k.id}/new/${added}`, k, list: kind === "d" ? "d" : "s", i: null, kind, x, y, ox: x, oy: y, isNew: true, note: note || "", label: kind === "d" ? "New door" : "" };
+  spots.push(s); return s;
+}
+function render() {
+  const f = $("filter").value, showDoors = $("doors").checked;
+  marks.innerHTML = ""; $("ghosts").innerHTML = "";
+  let lines = "";
+  for (const s of spots) {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "mk" + (s.kind === "d" ? " d" : "") + (s.ph ? " photo" : "") + (s.isNew ? " new" : (s.x !== s.ox || s.y !== s.oy) ? " moved" : "") + (s.gone ? " gone" : "") + (s === selected ? " sel" : "")
+      + ((f !== "all" && s.k.id !== f) || (!showDoors && s.kind === "d") ? " dim" : "");
+    el.style.cssText = `left:${s.x}px;top:${s.y}px;--c:${s.k.color}`;
+    el.setAttribute("aria-label", title(s));
+    el.innerHTML = `<span class="tag">${esc(title(s))}</span>`;
+    el.addEventListener("pointerdown", (e) => startDrag(e, s, el));
+    s.el = el;
+    marks.appendChild(el);
+    if (!s.isNew && (s.x !== s.ox || s.y !== s.oy)) {
+      lines += `<line x1="${s.ox}" y1="${s.oy}" x2="${s.x}" y2="${s.y}" stroke-width="${2 / view.z}"/>`;
+      const g = document.createElement("div"); g.className = "ghost"; g.style.cssText = `left:${s.ox}px;top:${s.oy}px`; $("ghosts").appendChild(g);
+    }
+  }
+  $("links").innerHTML = lines;
+  renderChanges();
+}
+let drag = null;
+function startDrag(e, s, el) {
+  e.preventDefault(); e.stopPropagation();
+  drag = { s, el, sx: e.clientX, sy: e.clientY, x0: s.x, y0: s.y, moved: false };
+  el.setPointerCapture(e.pointerId); el.classList.add("dragging");
+  el.onpointermove = (ev) => {
+    const dx = (ev.clientX - drag.sx) / view.z, dy = (ev.clientY - drag.sy) / view.z;
+    if (!drag.moved && Math.hypot(ev.clientX - drag.sx, ev.clientY - drag.sy) < 4) return;
+    drag.moved = true;
+    s.x = Math.round(Math.min(2000, Math.max(0, drag.x0 + dx))); s.y = Math.round(Math.min(1850, Math.max(0, drag.y0 + dy)));
+    el.style.left = s.x + "px"; el.style.top = s.y + "px";
+  };
+  el.onpointerup = () => {
+    el.onpointermove = el.onpointerup = null; el.classList.remove("dragging");
+    const wasDrag = drag.moved; drag = null;
+    if (wasDrag) save();
+    render(); pick(s);
+  };
+}
+
+// ---- selected spot
+function pick(s) {
+  selected = s;
+  for (const x of spots) x.el && x.el.classList.toggle("sel", x === s);
+  const box = $("sel");
+  if (!s) { box.innerHTML = `<h2>No spot picked</h2><p class="muted">Click a marker to see what it is, add a note, undo a move, or mark it as wrong.</p>`; return; }
+  const moved = !s.isNew && (s.x !== s.ox || s.y !== s.oy);
+  box.innerHTML = `
+    <h2><span class="sw" style="background:${s.k.color}"></span>${esc(s.k.name)}</h2>
+    <p class="muted">${esc(s.kind === "d" ? "Door: " + (s.label || "") : KIND[s.kind])}, ${esc(near(s.x, s.y))}${s.ph ? " · has a photo" : ""}${s.isNew ? " · new spot" : ""}</p>
+    <p class="coords">${moved ? `${s.ox}, ${s.oy} → ${s.x}, ${s.y}` : `${s.x}, ${s.y}`}</p>
+    <input type="text" id="note" placeholder="Note for Claude (optional)" value="${esc(s.note || "")}" aria-label="Note for Claude">
+    <div class="row">
+      ${moved ? `<button type="button" class="btn" id="undo">Put it back</button>` : ""}
+      ${s.isNew ? `<button type="button" class="btn danger" id="del">Delete new spot</button>`
+        : `<button type="button" class="btn ${s.gone ? "" : "danger"}" id="gone">${s.gone ? "Keep this spot" : "This spot is wrong, remove it"}</button>`}
+    </div>`;
+  $("note").addEventListener("input", (e) => { s.note = e.target.value.trim(); save(); renderChanges(); });
+  $("undo")?.addEventListener("click", () => { s.x = s.ox; s.y = s.oy; save(); render(); pick(s); });
+  $("gone")?.addEventListener("click", () => { s.gone = !s.gone; save(); render(); pick(s); });
+  $("del")?.addEventListener("click", () => { spots.splice(spots.indexOf(s), 1); save(); render(); pick(null); });
+}
+
+// ---- change list and code
+function changes() {
+  return spots.filter((s) => s.isNew || s.gone || s.note || s.x !== s.ox || s.y !== s.oy);
+}
+function renderChanges() {
+  const ch = changes();
+  $("count").textContent = ch.length;
+  $("changes").innerHTML = ch.map((s) => {
+    const what = s.isNew ? ["a", "added"] : s.gone ? ["r", "remove"] : (s.x !== s.ox || s.y !== s.oy) ? ["m", "moved"] : ["", "note"];
+    return `<li><button type="button" data-id="${esc(s.id)}"><span class="sw" style="background:${s.k.color}"></span>${esc(s.k.name)} · ${esc(KIND[s.kind])}<span class="what ${what[0]}">${what[1]}</span></button></li>`;
+  }).join("") || `<li class="muted">Nothing changed yet.</li>`;
+  $("changes").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    const s = spots.find((x) => x.id === b.dataset.id); pick(s);
+    const r = map.getBoundingClientRect(); view.z = Math.max(view.z, 1); view.x = r.width / 2 - s.x * view.z; view.y = r.height / 2 - s.y * view.z; apply();
+  }));
+  // One line per change: key, list (s spawn / d door / new), index, action, old x,y, new x,y, kind, note
+  const lines = ch.map((s) => {
+    const act = s.isNew ? "add" : s.gone ? "remove" : (s.x !== s.ox || s.y !== s.oy) ? "move" : "note";
+    return [s.k.id, s.isNew ? "new" : s.list, s.isNew ? "-" : s.i, act, `${s.ox},${s.oy}`, `${s.x},${s.y}`, s.kind, s.note || ""].join("|");
+  });
+  $("code").value = lines.length ? "AR2EDIT v3\n" + lines.join("\n") : "";
+  $("copy").disabled = $("resetAll").disabled = !lines.length;
+}
+$("copy").addEventListener("click", () => {
+  const ta = $("code");
+  navigator.clipboard.writeText(ta.value).then(() => { $("copied").textContent = "Copied. Paste it into your chat with Claude."; })
+    .catch(() => { ta.focus(); ta.select(); $("copied").textContent = "Copying was blocked here. The code is selected: press Ctrl+C."; });
+});
+$("resetAll").addEventListener("click", () => { $("confirm").hidden = false; });
+$("no").addEventListener("click", () => { $("confirm").hidden = true; });
+$("yes").addEventListener("click", () => {
+  for (let i = spots.length - 1; i >= 0; i--) { const s = spots[i]; if (s.isNew) spots.splice(i, 1); else Object.assign(s, { x: s.ox, y: s.oy, gone: false, note: "" }); }
+  $("confirm").hidden = true; $("copied").textContent = ""; save(); render(); pick(null);
+});
+
+// ---- controls
+$("filter").innerHTML = `<option value="all">All keys (${spots.length} spots)</option>` + KEYS.map((k) => `<option value="${k.id}">${esc(k.name)}</option>`).join("");
+$("addKey").innerHTML = KEYS.map((k) => `<option value="${k.id}">${esc(k.name)}</option>`).join("");
+$("filter").addEventListener("change", () => { $("addKey").value = $("filter").value === "all" ? $("addKey").value : $("filter").value; render(); });
+$("labels").addEventListener("change", (e) => map.classList.toggle("labels", e.target.checked));
+$("doors").addEventListener("change", render);
+function setHint(text) { $("hint").innerHTML = text || "Drag a marker to move it. Drag the map to pan, scroll to zoom."; }
+$("addBtn").addEventListener("click", () => {
+  placing = { k: KEYS.find((k) => k.id === $("addKey").value), kind: $("addKind").value };
+  map.classList.add("placing");
+  setHint(`Click the map where the new <b>${esc(placing.k.name)}</b> spot goes.`);
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && placing) { placing = null; map.classList.remove("placing"); setHint(); } });
+
+load();
+fit();
+render();
+new ResizeObserver(() => { if (!pan && !drag) fit(); }).observe(map);
+</script>
