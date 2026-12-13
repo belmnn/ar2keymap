@@ -471,6 +471,14 @@ const KEYS = [
   { id: "costume", name: "Costume Trunk Key", color: "#b97a57", loot: "Not documented yet",
     doors: [[757,739,"Costume Trunk, movie set"]],
     spawns: [[395,839,"i"],[1416,327,"i"],[291,1272,"c"]] },
+  { id: "beaufortCave", name: "Beaufort Cave Key", color: "#3ee0c8", loot: "Not documented yet",
+    note: "New in the Dec 12 update. No key spots known yet.",
+    doors: [[262,777,"Locked door in Beaufort's cave"]],
+    spawns: [] },
+  { id: "salemChurch", name: "Salem Church Key", color: "#c8c2ff", loot: "Not documented yet",
+    note: "New in the Dec 12 update. No key spots known yet.",
+    doors: [[1523,750,"Church east of Salem"]],
+    spawns: [] },
 ];
 // Photos shared in Aminone's Discord (#key-locations and #media). at: the spot on this map (null when the post
 // didn't say where); kind: s/e/i/c as above, d for a door; rough: the post only named the town.
@@ -527,6 +535,13 @@ const SHOTS = [
   { k: "arcade", at: [702, 680], kind: "d", where: "The Arcade basement door, and the room behind it", imgs: ["u01", "u02"] },
   { k: "hustler", at: [646, 673], kind: "s", where: "On the table by the safe", imgs: ["u03"] },
   { k: "bounty", at: [675, 1092], kind: "s", where: "On the comms desk, close to the University", imgs: ["u04"] },
+  { k: "beaufortCave", at: [262, 777], kind: "d", where: "The locked door inside Beaufort's cave", imgs: ["n700015_0"] },
+  { k: "salemChurch", at: [1523, 750], kind: "d", where: "The church east of Salem, inside, and loot found there", imgs: ["n240082_0", "n240082_2", "n240082_1"] },
+  { k: "huron", at: [1662, 522], kind: "s", rough: true, where: "In the Mansion's garage", imgs: ["n688148_1", "n688148_0"] },
+  { k: "naskey", at: [601, 1245], kind: "s", where: "University, on the desk in a third-floor room", imgs: ["n380244_0", "n625583_0"] },
+  { k: "arcade", at: [1718, 1345], kind: "s", rough: true, where: "Old Mine, in one of the tents", imgs: ["n193306_0", "n193306_1"] },
+  { k: "militiaQ", at: [494, 734], kind: "s", where: "In a truck between Beaufort and Fairview (from the posted map pin)", imgs: ["n432549_0", "n432549_2", "n432549_1"] },
+  { k: "militiaS", at: null, kind: "s", where: "On a table (the post didn't say where)", imgs: ["n193114_0"] },
 ];
 const shotUrl = (n) => typeof n === "string" ? `pics/k/${n}.webp` : `pics/k/d${String(n).padStart(2, "0")}.webp`;
 // Tie each photo to the spot or door it shows, adding the spot when the map didn't have it yet
@@ -960,7 +975,10 @@ function renderRoute() {
   const r = planRoute();
   const keyNames = (ks) => [...new Set(ks)].map((k) => k.name).join(", ");
   const warns = [];
-  if (r.skipped.length) warns.push(`No allowed spots for ${keyNames(r.skipped.map((d) => d.k))}, so ${r.skipped.length === 1 ? "its door is" : "their doors are"} left out. Turn on more key sources below.`);
+  // keys nobody has found a spot for yet vs keys whose spots are switched off in the settings
+  const unknown = r.skipped.filter((d) => !d.k.spawns.length), filtered = r.skipped.filter((d) => d.k.spawns.length);
+  if (unknown.length) warns.push(`No spots are known yet for ${keyNames(unknown.map((d) => d.k))}, so ${unknown.length === 1 ? "its door is" : "their doors are"} left out.`);
+  if (filtered.length) warns.push(`No allowed spots for ${keyNames(filtered.map((d) => d.k))}, so ${filtered.length === 1 ? "its door is" : "their doors are"} left out. Turn on more key sources below.`);
   if (r.few.length) warns.push(`${keyNames(r.few)} ${r.few.length === 1 ? "doesn't have" : "don't have"} that many spots, so every spot is included.`);
   const spotCount = r.chosen.length;
   let n = 0;
