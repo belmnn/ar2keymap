@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>AR2 Key Map</title>
+<meta name="claude:search" content="An interactive map of every Apocalypse Rising 2 key: where each key spawns, the door it opens and photos of the spots, with a route planner and the wiki's loot locations. A dark field map with coloured markers and a side panel listing the keys, including a Christmas event section. Also called a key locations map or keyroom guide.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
@@ -198,6 +199,8 @@ aside { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 .note { color: var(--muted); font-size: 12.5px; }
 
 .list { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; }
+.list .group, .ovlist .group { margin: 10px 4px 2px; padding-top: 8px; border-top: 1px solid var(--line); font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #ff8fa6; }
+.ovlist .group { margin: 6px 4px 1px; padding-top: 5px; font-size: 11.5px; }
 .list button { width: 100%; display: grid; grid-template-columns: 14px 1fr; gap: 1px 10px; align-items: center; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 7px 10px; cursor: pointer; }
 .list button:hover { background: var(--panel); }
 .list button[aria-pressed="true"] { background: var(--panel-2); border-color: #3b4852; }
@@ -479,6 +482,21 @@ const KEYS = [
     note: "New in the Dec 12 update. No key spots known yet.",
     doors: [[1523,750,"Church east of Salem"]],
     spawns: [] },
+  // Christmas 2026 event: Santa's Workshop is in Crater Lake and the Ice Fortress between Halsey and Mackinaw
+  { id: "santaAttic", name: "Santa's Workshop Attic Key", color: "#ff3b6b", event: "Christmas event",
+    quote: "This festive key unlocks the attic in Santa's Workshop. It can be found during Christmas.", loot: "\"Santa's Pig\", 7.62mm Plastic Balls",
+    note: "Christmas only. No key spots placed yet; the wiki says it turns up in Santa's Workshop.",
+    doors: [[489,881,"Attic, Santa's Workshop (rough spot)"]],
+    spawns: [] },
+  { id: "iceTreasure", name: "Ice Fortress Treasure Key", color: "#7fd8ff", event: "Christmas event",
+    quote: "This frozen key unlocks the treasure room in the Ice Fortress. It can be found during Christmas.", loot: "Ice Queen cosmetics (unconfirmed)",
+    note: "Christmas only. No key spots known yet.",
+    doors: [[1130,1560,"Treasure room, Ice Fortress (not placed yet)"]],
+    spawns: [] },
+  { id: "iceKey2", name: "Ice Fortress Key 2", color: "#c4f3ff", event: "Christmas event", loot: "Not documented yet",
+    note: "Christmas only. No key spots known yet.",
+    doors: [[1190,1560,"Ice Fortress door (not placed yet)"]],
+    spawns: [] },
 ];
 // Photos shared in Aminone's Discord (#key-locations and #media). at: the spot on this map (null when the post
 // didn't say where); kind: s/e/i/c as above, d for a door; rough: the post only named the town.
@@ -605,7 +623,12 @@ for (const k of KEYS) for (const sp of k.spawns) addPin(k, sp[0], sp[1], sp[2], 
 // ---------- list ----------
 function renderList() {
   listEl.innerHTML = "";
+  let group = null;
   for (const k of KEYS) {
+    if ((k.event || null) !== group) {   // event keys get their own heading
+      group = k.event || null;
+      if (group) { const h = document.createElement("li"); h.className = "group"; h.textContent = group; listEl.appendChild(h); }
+    }
     const li = document.createElement("li");
     const doorsAt = [...new Set(k.doors.map(([x, y]) => near(x, y).replace(/^(at|near) /, "")))].join(" & ");
     li.innerHTML = `<button aria-pressed="${state.key === k.id}"><span class="sw" style="background:${k.color}"></span><span class="name">${esc(k.name)}</span><span class="meta">${k.spawns.length} spot${k.spawns.length === 1 ? "" : "s"} → ${esc(doorsAt)}${(() => { const n = [...k.doors, ...k.spawns].filter((x) => x.shots).length; return n ? ` <span class="ph">· ${n} &#128247;</span>` : ""; })()}</span></button>`;
@@ -1399,7 +1422,8 @@ function buildPanel() {
   $("ovKeys").addEventListener("change", (e) => setLayers({ ...layers, keys: e.target.checked }, true));
   $("ovNeed").addEventListener("change", (e) => setLayers({ ...layers, needPhoto: e.target.checked }, true));
   $("ovPics").addEventListener("change", (e) => setLayers({ ...layers, pics: e.target.checked }, true));
-  $("ovlist").innerHTML = KEYS.map((k) => `<li><button type="button" data-key="${k.id}"><span class="sw" style="background:${k.color}"></span>${esc(k.name)}</button></li>`).join("");
+  $("ovlist").innerHTML = KEYS.map((k, i) => (k.event && k.event !== (KEYS[i - 1] || {}).event ? `<li class="group">${esc(k.event)}</li>` : "")
+    + `<li><button type="button" data-key="${k.id}"><span class="sw" style="background:${k.color}"></span>${esc(k.name)}</button></li>`).join("");
   $("ovlist").querySelectorAll("button").forEach((b) => b.addEventListener("click", () =>
     overlayPick({ mode: "keys", key: state.key === b.dataset.key ? null : b.dataset.key })));
 }

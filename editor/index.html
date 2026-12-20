@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>AR2 Key Spot Editor</title>
+<meta name="claude:search" content="A drag-and-drop editor for the AR2 key map: move key spots and doors to their real positions, add missing spots, attach photos and notes, then copy a change code. A dark map with draggable coloured markers and a work panel.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
 <style>
@@ -80,6 +81,14 @@ input[type="text"] { width: 100%; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #1b1408; font-weight: 600; }
 .btn.danger:hover { border-color: var(--gone); color: var(--gone); }
 .btn[disabled] { opacity: .45; cursor: default; border-color: var(--line); }
+.photos { display: flex; flex-direction: column; gap: 6px; }
+.photos .thumbs { display: flex; flex-wrap: wrap; gap: 6px; }
+.photos .thumbs:empty { display: none; }
+.thumb { position: relative; width: 74px; height: 56px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); background: var(--panel-2); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb .x { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; border: 0; background: rgba(0,0,0,.7); color: #fff; cursor: pointer; line-height: 1; padding: 0; }
+.photos label.btn { align-self: flex-start; }
+.changes .what.p { color: var(--accent); }
 .coords { font: 500 13px var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); }
 .changes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 210px; overflow-y: auto; }
 .changes button { width: 100%; text-align: left; display: flex; gap: 8px; align-items: center; border: 0; background: transparent; padding: 4px 6px; border-radius: 6px; cursor: pointer; font-size: 13.5px; }
@@ -125,7 +134,7 @@ textarea { width: 100%; height: 92px; resize: vertical; font: 500 12px/1.4 var(-
 
     <section class="card" id="sel">
       <h2>No spot picked</h2>
-      <p class="muted">Click a marker to see what it is, add a note, undo a move, or mark it as wrong.</p>
+      <p class="muted">Click a marker to see what it is, add photos or a note, undo a move, or mark it as wrong.</p>
     </section>
 
     <section class="card">
@@ -154,7 +163,7 @@ textarea { width: 100%; height: 92px; resize: vertical; font: 500 12px/1.4 var(-
 </div>
 
 <script>
-const KEYS = [{"id":"mansion","name":"Mansion Door Key","color":"#fff200","doors":[[1655,510,"Improvised comms room",0]],"spawns":[[141,907,"s",0],[159,970,"e",0],[422,593,"e",0],[460,615,"s",1],[460,670,"s",0],[627,941,"s",0],[1083,1409,"s",0],[1167,395,"s",1],[1429,415,"e",0],[1513,532,"e",0],[1709,539,"e",0],[1928,1079,"s",0]]},{"id":"caveSafe","name":"Soviet Cave Safe Key","color":"#f2a705","doors":[[130,907,"Soviet Cave safe",0]],"spawns":[[156,972,"e",0],[426,591,"e",0],[462,608,"s",0],[466,668,"s",0],[624,930,"s",1],[905,511,"s",0],[1087,1408,"s",0],[1159,395,"s",0],[1504,532,"e",1],[1710,548,"e",0],[1647,512,"s",0]]},{"id":"militiaQ","name":"Militia Quarters Key","color":"#ed1c24","doors":[[1911,1076,"Commander's quarters",0]],"spawns":[[167,893,"s",0],[224,864,"s",0],[399,1003,"e",0],[487,984,"e",0],[494,734,"s",1],[906,513,"s",0],[1071,1389,"e",0]]},{"id":"militiaS","name":"Commander Safe Key","color":"#880015","doors":[[1911,1077,"Commander's safe, inside the quarters",0]],"spawns":[[166,903,"s",0],[213,870,"s",0],[414,1002,"e",0],[498,983,"e",0],[490,731,"s",0],[1075,1387,"e",0],[1447,392,"e",0]]},{"id":"hospital","name":"Ashland Hospital Keycard","color":"#94116c","doors":[[1008,1216,"Hospital",0]],"spawns":[[348,828,"i",1],[1104,1242,"i",0],[1450,762,"i",1],[1594,824,"e",1],[1920,1086,"c",1]]},{"id":"bounty","name":"Bountyfields Key","color":"#9335ef","doors":[[1447,1301,"Bountyfields trapdoor",1]],"spawns":[[740,685,"s",0],[945,849,"s",1],[1007,596,"i",0],[675,1092,"s",1]]},{"id":"arcade","name":"Fairview Arcade Key","color":"#f226af","doors":[[702,680,"Arcade basement",1]],"spawns":[[609,1452,"i",0],[693,845,"c",1],[966,1368,"c",0],[938,854,"c",1],[710,689,"i",1],[1718,1345,"s",1]]},{"id":"huron","name":"Huron General Store Key","color":"#01ff00","doors":[[257,1346,"General store",1]],"spawns":[[282,1086,"i",0],[282,648,"i",0],[540,842,"i",0],[995,594,"i",0],[1457,778,"i",0],[980,858,"c",1],[1662,522,"s",1]]},{"id":"jrotc","name":"JROTC Camp Key","color":"#ff56f7","doors":[[1295,514,"Camp basement",1]],"spawns":[[1170,696,"s",1],[1182,599,"s",1],[1680,977,"s",1]]},{"id":"bank","name":"Deposit Box Key","color":"#ff7f27","doors":[[353,807,"Bank vault",0],[1036,1220,"Bank deposit boxes",0]],"spawns":[[635,1291,"i",1],[700,690,"i",1],[683,1495,"i",1],[1005,290,"c",1],[1152,1014,"i",1]]},{"id":"naskey","name":"NAS Keycard","color":"#00a2e8","doors":[[1196,621,"Keycard door",0]],"spawns":[[601,1245,"s",1],[1466,253,"s",0],[1068,1197,"i",0],[480,1100,"s",1],[1385,1006,"s",1]]},{"id":"magtec","name":"Magtac Key","color":"#22b14c","doors":[[1345,359,"Magtac office",1]],"spawns":[[365,851,"e",1],[943,849,"e",1],[1102,1200,"e",1],[1510,1164,"e",1],[248,1359,"e",1],[1349,340,"e",0]]},{"id":"garage","name":"NAS Garage Keycard","color":"#ffaec9","doors":[[1203,670,"Garage building",0]],"spawns":[[329,822,"s",1],[736,696,"i",0],[1484,767,"i",0],[591,1247,"s",0],[384,1181,"s",1]]},{"id":"hustler","name":"Hustler Trunk Key","color":"#b5e61d","doors":[[1077,1256,"Hustler's car trunk, Police Department",0]],"spawns":[[646,673,"s",1]]},{"id":"costume","name":"Costume Trunk Key","color":"#b97a57","doors":[[757,739,"Costume Trunk, movie set",1]],"spawns":[[395,839,"i",1],[1416,327,"i",0],[291,1272,"c",1],[1450,762,"i",1],[1001,584,"c",1]]},{"id":"beaufortCave","name":"Beaufort Cave Key","color":"#3ee0c8","doors":[[262,777,"Locked door in Beaufort's cave",1]],"spawns":[]},{"id":"salemChurch","name":"Salem Church Key","color":"#c8c2ff","doors":[[1523,750,"Church east of Salem",1]],"spawns":[]}];
+const KEYS = [{"id":"mansion","name":"Mansion Door Key","color":"#fff200","doors":[[1655,510,"Improvised comms room",0]],"spawns":[[141,907,"s",0],[159,970,"e",0],[422,593,"e",0],[460,615,"s",1],[460,670,"s",0],[627,941,"s",0],[1083,1409,"s",0],[1167,395,"s",1],[1429,415,"e",0],[1513,532,"e",0],[1709,539,"e",0],[1928,1079,"s",0]]},{"id":"caveSafe","name":"Soviet Cave Safe Key","color":"#f2a705","doors":[[130,907,"Soviet Cave safe",0]],"spawns":[[156,972,"e",0],[426,591,"e",0],[462,608,"s",0],[466,668,"s",0],[624,930,"s",1],[905,511,"s",0],[1087,1408,"s",0],[1159,395,"s",0],[1504,532,"e",1],[1710,548,"e",0],[1647,512,"s",0]]},{"id":"militiaQ","name":"Militia Quarters Key","color":"#ed1c24","doors":[[1911,1076,"Commander's quarters",0]],"spawns":[[167,893,"s",0],[224,864,"s",0],[399,1003,"e",0],[487,984,"e",0],[494,734,"s",1],[906,513,"s",0],[1071,1389,"e",0]]},{"id":"militiaS","name":"Commander Safe Key","color":"#880015","doors":[[1911,1077,"Commander's safe, inside the quarters",0]],"spawns":[[166,903,"s",0],[213,870,"s",0],[414,1002,"e",0],[498,983,"e",0],[490,731,"s",0],[1075,1387,"e",0],[1447,392,"e",0]]},{"id":"hospital","name":"Ashland Hospital Keycard","color":"#94116c","doors":[[1008,1216,"Hospital",0]],"spawns":[[348,828,"i",1],[1104,1242,"i",0],[1450,762,"i",1],[1594,824,"e",1],[1920,1086,"c",1]]},{"id":"bounty","name":"Bountyfields Key","color":"#9335ef","doors":[[1447,1301,"Bountyfields trapdoor",1]],"spawns":[[740,685,"s",0],[945,849,"s",1],[1007,596,"i",0],[675,1092,"s",1]]},{"id":"arcade","name":"Fairview Arcade Key","color":"#f226af","doors":[[702,680,"Arcade basement",1]],"spawns":[[609,1452,"i",0],[693,845,"c",1],[966,1368,"c",0],[938,854,"c",1],[710,689,"i",1],[1718,1345,"s",1]]},{"id":"huron","name":"Huron General Store Key","color":"#01ff00","doors":[[257,1346,"General store",1]],"spawns":[[282,1086,"i",0],[282,648,"i",0],[540,842,"i",0],[995,594,"i",0],[1457,778,"i",0],[980,858,"c",1],[1662,522,"s",1]]},{"id":"jrotc","name":"JROTC Camp Key","color":"#ff56f7","doors":[[1295,514,"Camp basement",1]],"spawns":[[1170,696,"s",1],[1182,599,"s",1],[1680,977,"s",1]]},{"id":"bank","name":"Deposit Box Key","color":"#ff7f27","doors":[[353,807,"Bank vault",0],[1036,1220,"Bank deposit boxes",0]],"spawns":[[635,1291,"i",1],[700,690,"i",1],[683,1495,"i",1],[1005,290,"c",1],[1152,1014,"i",1]]},{"id":"naskey","name":"NAS Keycard","color":"#00a2e8","doors":[[1196,621,"Keycard door",0]],"spawns":[[601,1245,"s",1],[1466,253,"s",0],[1068,1197,"i",0],[480,1100,"s",1],[1385,1006,"s",1]]},{"id":"magtec","name":"Magtac Key","color":"#22b14c","doors":[[1345,359,"Magtac office",1]],"spawns":[[365,851,"e",1],[943,849,"e",1],[1102,1200,"e",1],[1510,1164,"e",1],[248,1359,"e",1],[1349,340,"e",0]]},{"id":"garage","name":"NAS Garage Keycard","color":"#ffaec9","doors":[[1203,670,"Garage building",0]],"spawns":[[329,822,"s",1],[736,696,"i",0],[1484,767,"i",0],[591,1247,"s",0],[384,1181,"s",1]]},{"id":"hustler","name":"Hustler Trunk Key","color":"#b5e61d","doors":[[1077,1256,"Hustler's car trunk, Police Department",0]],"spawns":[[646,673,"s",1]]},{"id":"costume","name":"Costume Trunk Key","color":"#b97a57","doors":[[757,739,"Costume Trunk, movie set",1]],"spawns":[[395,839,"i",1],[1416,327,"i",0],[291,1272,"c",1],[1450,762,"i",1],[1001,584,"c",1]]},{"id":"beaufortCave","name":"Beaufort Cave Key","color":"#3ee0c8","doors":[[262,777,"Locked door in Beaufort's cave",1]],"spawns":[]},{"id":"salemChurch","name":"Salem Church Key","color":"#c8c2ff","doors":[[1523,750,"Church east of Salem",1]],"spawns":[]},{"id":"santaAttic","name":"Santa's Workshop Attic Key","color":"#ff3b6b","doors":[[489,881,"Attic, Santa's Workshop (rough spot)",0]],"spawns":[]},{"id":"iceTreasure","name":"Ice Fortress Treasure Key","color":"#7fd8ff","doors":[[1130,1560,"Treasure room, Ice Fortress (not placed yet)",0]],"spawns":[]},{"id":"iceKey2","name":"Ice Fortress Key 2","color":"#c4f3ff","doors":[[1190,1560,"Ice Fortress door (not placed yet)",0]],"spawns":[]}];
 const PLACES = [["Military Prison",1005,290],["Casino",1238,312],["Magnolia",1450,330],["Magnolia Pier",1446,262],["JROTC Camp",1330,494],["Mansion",1662,503],["Swamp",1624,608],["Destroyer Shipwreck",783,463],["Water Treatment Plant",433,585],["Fairview",700,690],["Naval Air Station",1185,640],["Beaufort",360,800],["Salem",1450,762],["Fishing Camp",84,795],["Observatory",216,866],["Junkyard",975,870],["Radio Station",620,932],["Truck Stop",1200,880],["Geothermal Power Plant",1640,930],["Cargo Shipwreck",1840,868],["Ranger Station",307,994],["Grain Elevator",1377,998],["Lumber Yard",480,1100],["Coastal Bunkers",1900,1085],["Ashland",1050,1200],["Ashland Suburbs",870,1150],["Eden",1497,1130],["Lockport",1260,1230],["University",650,1215],["Military Relay",374,1178],["Bountyfields",1478,1293],["Huron",260,1340],["Regional Airport",700,1470],["Lighthouse",1062,1452],["Mines",1718,1345],["Smuggler Airstrip",1883,1458],["Halsey Island",560,990]];
 </script>
 <script>
@@ -178,17 +187,17 @@ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const SAVE = "ar2-spot-editor-v3";
 let added = 0;
 function save() {
-  const out = spots.filter((s) => s.x !== s.ox || s.y !== s.oy || s.gone || s.note || s.isNew)
-    .map((s) => ({ id: s.id, x: s.x, y: s.y, gone: !!s.gone, note: s.note || "", isNew: !!s.isNew, key: s.k.id, kind: s.kind }));
+  const out = spots.filter((s) => s.x !== s.ox || s.y !== s.oy || s.gone || s.note || s.isNew || (s.photos && s.photos.length))
+    .map((s) => ({ id: s.id, x: s.x, y: s.y, gone: !!s.gone, note: s.note || "", isNew: !!s.isNew, key: s.k.id, kind: s.kind, photos: s.photos || [] }));
   try { localStorage.setItem(SAVE, JSON.stringify(out)); } catch {}
 }
 function load() {
   let saved = [];
   try { saved = JSON.parse(localStorage.getItem(SAVE)) || []; } catch {}
   for (const v of saved) {
-    if (v.isNew) { const k = KEYS.find((x) => x.id === v.key); if (k) addSpot(k, v.kind, v.x, v.y, v.note); continue; }
+    if (v.isNew) { const k = KEYS.find((x) => x.id === v.key); if (k) addSpot(k, v.kind, v.x, v.y, v.note).photos = v.photos || []; continue; }
     const s = spots.find((x) => x.id === v.id);
-    if (s) Object.assign(s, { x: v.x, y: v.y, gone: v.gone, note: v.note });
+    if (s) Object.assign(s, { x: v.x, y: v.y, gone: v.gone, note: v.note, photos: v.photos || [] });
   }
 }
 
@@ -242,7 +251,7 @@ function render() {
   for (const s of spots) {
     const el = document.createElement("button");
     el.type = "button";
-    el.className = "mk" + (s.kind === "d" ? " d" : "") + (s.ph ? " photo" : "") + (s.isNew ? " new" : (s.x !== s.ox || s.y !== s.oy) ? " moved" : "") + (s.gone ? " gone" : "") + (s === selected ? " sel" : "")
+    el.className = "mk" + (s.kind === "d" ? " d" : "") + (s.ph || (s.photos && s.photos.length) ? " photo" : "") + (s.isNew ? " new" : (s.x !== s.ox || s.y !== s.oy) ? " moved" : "") + (s.gone ? " gone" : "") + (s === selected ? " sel" : "")
       + ((f !== "all" && s.k.id !== f) || (!showDoors && s.kind === "d") ? " dim" : "");
     el.style.cssText = `left:${s.x}px;top:${s.y}px;--c:${s.k.color}`;
     el.setAttribute("aria-label", title(s));
@@ -278,24 +287,72 @@ function startDrag(e, s, el) {
   };
 }
 
+// ---- photos: stored in this editor's own storage on Claude; the code lists their ids so Claude can fetch them
+let assets = null, assetsChecked = false;
+if (window.claude && window.claude.use) window.claude.use("assets").then((a) => { assets = a; assetsChecked = true; if (selected) pick(selected); });
+else assetsChecked = true;
+// shrink big screenshots before uploading (longest side 1600px)
+function shrink(file) {
+  return new Promise((res) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      c.toBlob((b) => res(b || file), "image/webp", 0.85);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); res(file); };
+    img.src = url;
+  });
+}
+async function addPhotos(s, files) {
+  if (!assets || !files.length) return;
+  s.photos = s.photos || [];
+  const state = () => $("photoState");
+  for (let i = 0; i < files.length; i++) {
+    if (state()) state().textContent = `Uploading ${i + 1} of ${files.length}…`;
+    try {
+      const r = await assets.upload(await shrink(files[i]));
+      s.photos.push({ id: r.id, url: r.url });
+    } catch (err) {
+      if (state()) state().textContent = `Couldn't upload ${files[i].name}: ${err && err.message ? err.message : "try again"}`;
+      save(); render(); pick(s); return;
+    }
+  }
+  save(); render(); pick(s);
+  if (state()) state().textContent = "Added. They're in the code below.";
+}
+function removePhoto(s, i) {
+  const [p] = s.photos.splice(i, 1);
+  if (p && assets) assets.delete(p.id).catch(() => {});
+  save(); render(); pick(s);
+}
+
 // ---- selected spot
 function pick(s) {
   selected = s;
   for (const x of spots) x.el && x.el.classList.toggle("sel", x === s);
   const box = $("sel");
-  if (!s) { box.innerHTML = `<h2>No spot picked</h2><p class="muted">Click a marker to see what it is, add a note, undo a move, or mark it as wrong.</p>`; return; }
+  if (!s) { box.innerHTML = `<h2>No spot picked</h2><p class="muted">Click a marker to see what it is, add photos or a note, undo a move, or mark it as wrong.</p>`; return; }
   const moved = !s.isNew && (s.x !== s.ox || s.y !== s.oy);
   box.innerHTML = `
     <h2><span class="sw" style="background:${s.k.color}"></span>${esc(s.k.name)}</h2>
     <p class="muted">${esc(s.kind === "d" ? "Door: " + (s.label || "") : KIND[s.kind])}, ${esc(near(s.x, s.y))}${s.ph ? " · has a photo" : ""}${s.isNew ? " · new spot" : ""}</p>
     <p class="coords">${moved ? `${s.ox}, ${s.oy} → ${s.x}, ${s.y}` : `${s.x}, ${s.y}`}</p>
     <input type="text" id="note" placeholder="Note for Claude (optional)" value="${esc(s.note || "")}" aria-label="Note for Claude">
+    <div class="photos">
+      <div class="thumbs" id="thumbs">${(s.photos || []).map((p, i) => `<span class="thumb"><img src="${esc(p.url)}" alt="Photo ${i + 1}"><button type="button" class="x" data-i="${i}" aria-label="Remove photo ${i + 1}">&times;</button></span>`).join("")}</div>
+      ${assets ? `<label class="btn"><input type="file" id="addPhotos" accept="image/*" multiple hidden> Add photos</label><span class="muted" id="photoState"></span>`
+        : assetsChecked ? `<p class="muted">Adding photos only works in the editor on Claude: <a href="https://claude.ai/artifact/QPUFXkxFBJoVYrJYv5pEP4" target="_blank" rel="noopener">open it there</a>.</p>` : ""}
+    </div>
     <div class="row">
       ${moved ? `<button type="button" class="btn" id="undo">Put it back</button>` : ""}
       ${s.isNew ? `<button type="button" class="btn danger" id="del">Delete new spot</button>`
         : `<button type="button" class="btn ${s.gone ? "" : "danger"}" id="gone">${s.gone ? "Keep this spot" : "This spot is wrong, remove it"}</button>`}
     </div>`;
   $("note").addEventListener("input", (e) => { s.note = e.target.value.trim(); save(); renderChanges(); });
+  $("addPhotos")?.addEventListener("change", (e) => addPhotos(s, [...e.target.files]));
+  $("thumbs").querySelectorAll(".x").forEach((b) => b.addEventListener("click", () => removePhoto(s, +b.dataset.i)));
   $("undo")?.addEventListener("click", () => { s.x = s.ox; s.y = s.oy; save(); render(); pick(s); });
   $("gone")?.addEventListener("click", () => { s.gone = !s.gone; save(); render(); pick(s); });
   $("del")?.addEventListener("click", () => { spots.splice(spots.indexOf(s), 1); save(); render(); pick(null); });
@@ -303,23 +360,23 @@ function pick(s) {
 
 // ---- change list and code
 function changes() {
-  return spots.filter((s) => s.isNew || s.gone || s.note || s.x !== s.ox || s.y !== s.oy);
+  return spots.filter((s) => s.isNew || s.gone || s.note || s.x !== s.ox || s.y !== s.oy || (s.photos && s.photos.length));
 }
 function renderChanges() {
   const ch = changes();
   $("count").textContent = ch.length;
   $("changes").innerHTML = ch.map((s) => {
-    const what = s.isNew ? ["a", "added"] : s.gone ? ["r", "remove"] : (s.x !== s.ox || s.y !== s.oy) ? ["m", "moved"] : ["", "note"];
+    const what = s.isNew ? ["a", "added"] : s.gone ? ["r", "remove"] : (s.x !== s.ox || s.y !== s.oy) ? ["m", "moved"] : (s.photos && s.photos.length) ? ["p", `${s.photos.length} photo${s.photos.length === 1 ? "" : "s"}`] : ["", "note"];
     return `<li><button type="button" data-id="${esc(s.id)}"><span class="sw" style="background:${s.k.color}"></span>${esc(s.k.name)} · ${esc(KIND[s.kind])}<span class="what ${what[0]}">${what[1]}</span></button></li>`;
   }).join("") || `<li class="muted">Nothing changed yet.</li>`;
   $("changes").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
     const s = spots.find((x) => x.id === b.dataset.id); pick(s);
     const r = map.getBoundingClientRect(); view.z = Math.max(view.z, 1); view.x = r.width / 2 - s.x * view.z; view.y = r.height / 2 - s.y * view.z; apply();
   }));
-  // One line per change: key, list (s spawn / d door / new), index, action, old x,y, new x,y, kind, note
+  // One line per change: key, list (s spawn / d door / new), index, action, old x,y, new x,y, kind, note, photo ids
   const lines = ch.map((s) => {
-    const act = s.isNew ? "add" : s.gone ? "remove" : (s.x !== s.ox || s.y !== s.oy) ? "move" : "note";
-    return [s.k.id, s.isNew ? "new" : s.list, s.isNew ? "-" : s.i, act, `${s.ox},${s.oy}`, `${s.x},${s.y}`, s.kind, s.note || ""].join("|");
+    const act = s.isNew ? "add" : s.gone ? "remove" : (s.x !== s.ox || s.y !== s.oy) ? "move" : (s.photos && s.photos.length) ? "photo" : "note";
+    return [s.k.id, s.isNew ? "new" : s.list, s.isNew ? "-" : s.i, act, `${s.ox},${s.oy}`, `${s.x},${s.y}`, s.kind, (s.note || "").replace(/\|/g, "/"), (s.photos || []).map((p) => p.id).join(";")].join("|");
   });
   $("code").value = lines.length ? "AR2EDIT v3\n" + lines.join("\n") : "";
   $("copy").disabled = $("resetAll").disabled = !lines.length;
@@ -332,7 +389,7 @@ $("copy").addEventListener("click", () => {
 $("resetAll").addEventListener("click", () => { $("confirm").hidden = false; });
 $("no").addEventListener("click", () => { $("confirm").hidden = true; });
 $("yes").addEventListener("click", () => {
-  for (let i = spots.length - 1; i >= 0; i--) { const s = spots[i]; if (s.isNew) spots.splice(i, 1); else Object.assign(s, { x: s.ox, y: s.oy, gone: false, note: "" }); }
+  for (let i = spots.length - 1; i >= 0; i--) { const s = spots[i]; if (s.isNew) spots.splice(i, 1); else Object.assign(s, { x: s.ox, y: s.oy, gone: false, note: "", photos: [] }); }
   $("confirm").hidden = true; $("copied").textContent = ""; save(); render(); pick(null);
 });
 
