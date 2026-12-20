@@ -37,7 +37,7 @@ body {
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.app { display: grid; grid-template-columns: minmax(0, 1fr) 370px; grid-template-rows: auto minmax(0, 1fr); gap: 12px 16px; height: 100%; max-width: 1600px; margin: 0 auto; }
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 370px; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px 16px; height: 100%; max-width: 1600px; margin: 0 auto; }
 header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
 h1 { font-family: var(--display); font-weight: 700; font-size: 30px; letter-spacing: .02em; text-transform: uppercase; margin: 0; line-height: 1; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px; color: var(--muted); font-size: 13px; align-items: center; }
@@ -156,7 +156,12 @@ h1 { font-family: var(--display); font-weight: 700; font-size: 30px; letter-spac
 .zoom .reset { font-size: 11px; font-family: var(--mono); }
 
 /* Dossier */
-aside { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+aside { min-height: 0; display: flex; flex-direction: column; gap: 12px; grid-column: 2; grid-row: 2 / span 2; }
+.mapnote { grid-column: 1; margin: -4px 0 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--muted); font-size: 14px; }
+.mapnote code { font-family: var(--mono); color: var(--fg); user-select: all; }
+html.xmas .mapnote { border-color: #5b2a30; }
+html.xmas .mapnote code { color: #ffb3bb; }
+html.overlay .mapnote { display: none; }
 .detail { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
 .detail h2 { font-family: var(--display); font-weight: 700; font-size: 22px; text-transform: uppercase; letter-spacing: .02em; margin: 0 0 4px; line-height: 1.1; text-wrap: balance; display: flex; align-items: center; gap: 9px; }
 .detail h2 .sw { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid rgba(0,0,0,.7); }
@@ -264,6 +269,7 @@ aside { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 @media (max-width: 900px) {
   html, body { height: auto; }
   .app { grid-template-columns: minmax(0,1fr); grid-template-rows: auto; height: auto; }
+  aside { grid-column: auto; grid-row: auto; }
   .mapwrap { container-type: normal; }
   .viewport { width: 100%; height: auto; }
   .list, .panel.scroll, #panel-keys .detail { overflow: visible; }
@@ -331,12 +337,30 @@ html.overlay.nopanel .ovpanel { display: none; }
 .ovinfo .ovhead .sw.img { width: 20px; height: 20px; }
 /* Christmas: candy-cane band, snowfall and the what's-new popup (not in the game overlay) */
 html:not(.overlay) body::after { content: ""; position: fixed; inset: 0 0 auto; height: 4px; z-index: 30; pointer-events: none;
-  background: repeating-linear-gradient(-45deg, #e23b45 0 10px, #f4f1ea 10px 20px, #2f9e5b 20px 30px, #f4f1ea 30px 40px); }
-#snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
+  background: repeating-linear-gradient(-45deg, #e23b45 0 10px, #f4f1ea 10px 20px, #2f9e5b 20px 30px, #f4f1ea 30px 40px);
+  transform: scaleX(0); transform-origin: left; transition: transform 1.4s cubic-bezier(.2,.7,.2,1) .5s; }
+html.xmas body::after { transform: scaleX(1); }
+/* snow falls behind the map and panels, only in the gaps */
+#snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; opacity: 0; transition: opacity 2.5s ease .8s; }
+html:not(.overlay) .app { position: relative; z-index: 1; }
+html.xmas #snow { opacity: 1; }
+.xmas-map { opacity: 0; filter: brightness(1.6) blur(3px); transition: opacity 2s ease, filter 2.4s ease; }
+html.xmas .xmas-map { opacity: 1; filter: none; }
+html.overlay .xmas-map { display: none; }
+.mapwrap, .viewport { transition: background-color 2s ease; }
+html.xmas { --sea: #64787a; }
+html.xmas-intro .list .group { animation: xmas-glow 2.4s ease 1s; }
+@keyframes xmas-glow { 0%, 100% { text-shadow: none; } 40% { text-shadow: 0 0 14px #ff6b74; color: #fff; } }
+html.notrans *, html.notrans *::before, html.notrans *::after, html.notrans body::after { transition: none !important; }
+.xmas-card { transition: opacity .3s ease, transform .3s ease; }
+.xmas-pop.leaving { pointer-events: none; }
+.xmas-pop.leaving .xmas-card { opacity: 0; transform: scale(.96); }
+.xmas-pop { transition: background-color .4s ease; }
+.xmas-pop.leaving { background-color: rgba(5,8,10,0); }
 .xmas-chip { border: 1px solid #5b2a30; background: #2a1518; color: #ffb3bb; border-radius: 999px; padding: 4px 12px; font-size: 13px; cursor: pointer; }
 .xmas-chip:hover { border-color: #e23b45; color: #fff; }
-.xmas { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(5,8,10,.72); }
-.xmas[hidden] { display: none; }
+.xmas-pop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(5,8,10,.72); }
+.xmas-pop[hidden] { display: none; }
 .xmas-card { position: relative; width: min(460px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px 22px 18px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
 .xmas-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 6px; border-radius: 14px 14px 0 0;
   background: repeating-linear-gradient(-45deg, #e23b45 0 10px, #f4f1ea 10px 20px, #2f9e5b 20px 30px, #f4f1ea 30px 40px); }
@@ -370,6 +394,7 @@ html.overlay .xmas-chip { display: none; }
     <div class="viewport" id="viewport">
       <div class="stage" id="stage">
         <img src="map.webp" alt="Apocalypse Rising 2 map: Halsey, Faris and Mackinaw islands" draggable="false">
+        <img class="xmas-map" src="map-xmas.webp" alt="" aria-hidden="true" draggable="false">
         <svg class="links" id="links" viewBox="0 0 2000 1850" preserveAspectRatio="none"></svg>
         <svg class="routes" id="routeSvg" viewBox="0 0 2000 1850" preserveAspectRatio="none"></svg>
         <div id="pins"></div>
@@ -382,6 +407,7 @@ html.overlay .xmas-chip { display: none; }
       </div>
     </div>
   </div>
+  <p class="mapnote">Missing a key spot, or have a photo of one? DM <code>@belmo._.</code> on Discord.</p>
 
   <aside>
     <div class="tabs" role="tablist" aria-label="View">
@@ -1552,9 +1578,9 @@ if (APP_MODE) console.log("AR2READY");
 
 // ---------- Christmas: snowfall and the what's-new popup (web map only) ----------
 {
-  const NEWS_KEY = "ar2-xmas-2026-seen";
+  const NEWS_KEY = "ar2-xmas-2026-seen", root = document.documentElement;
   const box = document.createElement("div");
-  box.className = "xmas"; box.hidden = true;
+  box.className = "xmas-pop"; box.hidden = true;
   box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", "xmasTitle");
   box.innerHTML = `<div class="xmas-card">
     <button type="button" class="xmas-x" id="xmasClose" aria-label="Close">&times;</button>
@@ -1562,30 +1588,51 @@ if (APP_MODE) console.log("AR2READY");
     <p>New on the map this month:</p>
     <ul>
       <li><b>Christmas event keys:</b> the Santa's Workshop Attic Key with three spawn spots, the Ice Fortress Treasure Key with two, and the Ice Fortress Secret Door Key. They're under "Christmas event" in the key list.</li>
+      <li><b>The snowy Christmas map</b>, with Santa's Workshop and the Ice Fortress.</li>
       <li><b>Two new keys</b> from the Dec 12 update: the Beaufort Cave Key and the Salem Church Key.</li>
       <li><b>Photos</b> of key spots, doors and keyrooms from the community. Tick "Only spots that still need a photo" to see what's still missing.</li>
       <li><b>A better phone view</b>, and place names that show when you zoom in.</li>
     </ul>
     <p class="dm">Know a key spot that's missing, or have a photo of one? DM <code>@belmo._.</code> on Discord.</p>
-    <div class="xmas-actions"><button type="button" class="go" id="xmasGo">Show the Christmas keys</button><button type="button" id="xmasLater">Close</button></div>
+    <div class="xmas-actions"><button type="button" class="go" id="xmasGo">Show the Christmas keys</button><button type="button" id="xmasLater">OK</button></div>
   </div>`;
   document.body.appendChild(box);
-  const close = () => { box.hidden = true; try { localStorage.setItem(NEWS_KEY, "1"); } catch {} };
+
+  // the switch: snow map fades in over the normal one, the stripe slides across, snow starts
+  const goXmas = (animate) => {
+    if (root.classList.contains("xmas")) return;
+    if (!animate) {
+      root.classList.add("notrans", "xmas");
+      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("notrans")));
+      return;
+    }
+    root.classList.add("xmas", "xmas-intro");
+    setTimeout(() => root.classList.remove("xmas-intro"), 4000);
+  };
+  const close = (then) => {
+    if (box.hidden) return;
+    box.classList.add("leaving");
+    try { localStorage.setItem(NEWS_KEY, "1"); } catch {}
+    setTimeout(() => { box.hidden = true; box.classList.remove("leaving"); goXmas(true); if (then) then(); }, 300);
+  };
   const open = () => { box.hidden = false; $("xmasGo").focus(); };
-  $("xmasClose").addEventListener("click", close);
-  $("xmasLater").addEventListener("click", close);
+  $("xmasClose").addEventListener("click", () => close());
+  $("xmasLater").addEventListener("click", () => close());
   box.addEventListener("click", (e) => { if (e.target === box) close(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.hidden) { close(); e.stopImmediatePropagation(); } }, true);
-  $("xmasGo").addEventListener("click", () => {
-    close();
+  $("xmasGo").addEventListener("click", () => close(() => {
     if (mode !== "keys") setMode("keys");
     selectKey("santaAttic");
     listEl.querySelector(".group")?.scrollIntoView({ block: "nearest" });
-  });
+  }));
   $("xmasOpen").addEventListener("click", open);
+
   let seen = false;
   try { seen = !!localStorage.getItem(NEWS_KEY); } catch {}
-  if (!APP_MODE && !seen) open();
+  if (!OVERLAY) {
+    if (APP_MODE || seen) goXmas(false);   // returning visitors and the desktop app start in the Christmas look
+    else open();                           // first visit: plain map until they close the popup
+  }
 
   // gentle snowfall; off for reduced motion and in the game overlay
   if (!OVERLAY && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -1595,15 +1642,17 @@ if (APP_MODE) console.log("AR2READY");
     let flakes = [], w = 0, h = 0;
     const size = () => {
       w = c.width = innerWidth; h = c.height = innerHeight;
-      flakes = Array.from({ length: Math.round(w * h / 22000) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 0.8 + Math.random() * 1.8, v: 0.3 + Math.random() * 0.7, d: Math.random() * 6.28 }));
+      flakes = Array.from({ length: Math.round(w * h / 16000) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 0.8 + Math.random() * 2, v: 0.3 + Math.random() * 0.8, d: Math.random() * 6.28 }));
     };
     size(); addEventListener("resize", size);
     const tick = () => {
-      g.clearRect(0, 0, w, h); g.fillStyle = "rgba(255,255,255,.75)";
-      for (const f of flakes) {
-        f.y += f.v; f.d += 0.01; f.x += Math.sin(f.d) * 0.3;
-        if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w; }
-        g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.28); g.fill();
+      if (root.classList.contains("xmas")) {
+        g.clearRect(0, 0, w, h); g.fillStyle = "rgba(255,255,255,.8)";
+        for (const f of flakes) {
+          f.y += f.v; f.d += 0.01; f.x += Math.sin(f.d) * 0.3;
+          if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w; }
+          g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.28); g.fill();
+        }
       }
       requestAnimationFrame(tick);
     };
