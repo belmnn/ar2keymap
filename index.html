@@ -375,6 +375,28 @@ html.notrans *, html.notrans *::before, html.notrans *::after, html.notrans body
 .xmas-actions .go { background: #e23b45; border-color: #e23b45; color: #fff; font-weight: 600; }
 .xmas-x { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); font-size: 18px; cursor: pointer; }
 html.overlay .xmas-chip { display: none; }
+/* Easter eggs */
+.egg-toast { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom, 0px)); z-index: 80; transform: translate(-50%, 20px); opacity: 0;
+  background: var(--panel); border: 1px solid #e23b45; border-radius: 12px; padding: 10px 16px; color: var(--fg); font-size: 15px; box-shadow: 0 10px 30px rgba(0,0,0,.5);
+  transition: opacity .3s ease, transform .3s ease; pointer-events: none; max-width: calc(100vw - 32px); text-align: center; }
+.egg-toast.show { opacity: 1; transform: translate(-50%, 0); }
+.egg-toast small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+html.egg-dance .pin { animation: egg-bop .45s ease-in-out infinite alternate; }
+html.egg-dance .pin:nth-child(2n) { animation-delay: .22s; }
+@keyframes egg-bop { from { translate: 0 0; rotate: -8deg; } to { translate: 0 -7px; rotate: 8deg; } }
+.viewport.egg-roll { animation: egg-roll 1.4s cubic-bezier(.5,0,.3,1); }
+@keyframes egg-roll { to { rotate: 360deg; } }
+h1.egg-spin { animation: egg-spin .8s ease; }
+@keyframes egg-spin { 50% { rotate: 12deg; scale: 1.15; color: #ffd24a; } }
+.egg-fly { position: fixed; z-index: 75; pointer-events: none; font-size: 44px; white-space: nowrap; filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
+.egg-sleigh { top: 18%; left: -260px; animation: egg-sleigh 6s linear forwards; }
+@keyframes egg-sleigh { 0% { translate: 0 0; } 25% { translate: 30vw -40px; } 50% { translate: 60vw 10px; } 75% { translate: 90vw -30px; } 100% { translate: calc(100vw + 300px) 0; } }
+.egg-zombie { bottom: 8px; left: -80px; animation: egg-shuffle 11s linear forwards; }
+@keyframes egg-shuffle { 0% { translate: 0 0; rotate: -6deg; } 10% { rotate: 6deg; } 20% { rotate: -6deg; } 30% { rotate: 6deg; } 40% { rotate: -6deg; } 50% { rotate: 6deg; } 60% { rotate: -6deg; } 70% { rotate: 6deg; } 80% { rotate: -6deg; } 90% { rotate: 6deg; } 100% { translate: calc(100vw + 160px) 0; rotate: 0deg; } }
+.egg-bit { position: fixed; top: -16px; width: 9px; height: 15px; z-index: 75; pointer-events: none; border-radius: 2px; animation: egg-fall linear forwards; }
+@keyframes egg-fall { to { translate: var(--dx) 110vh; rotate: var(--r); } }
+html.overlay .egg-toast, html.overlay .egg-fly, html.overlay .egg-bit { display: none; }
+@media (prefers-reduced-motion: reduce) { html.egg-dance .pin, .viewport.egg-roll, h1.egg-spin, .egg-fly, .egg-bit { animation: none; } .egg-fly, .egg-bit { display: none; } }
 </style>
 
 <div class="app">
@@ -1659,4 +1681,75 @@ if (APP_MODE) console.log("AR2READY");
     requestAnimationFrame(tick);
   }
 }
+// ---------- Easter eggs (web map only, never in the game overlay) ----------
+if (!OVERLAY) {
+  const EGGS = { title: "Key to nowhere", konami: "Infected dance party", santa: "Ho ho ho", aminone: "Candy-cane confetti", zombie: "Shuffling infected", roll: "Barrel roll" };
+  let found = [];
+  try { found = JSON.parse(localStorage.getItem("ar2-eggs") || "[]"); } catch {}
+  const toast = document.createElement("div"); toast.className = "egg-toast"; toast.setAttribute("role", "status");
+  document.body.appendChild(toast);
+  let toastTimer;
+  const say = (id, text) => {
+    if (!found.includes(id)) { found.push(id); try { localStorage.setItem("ar2-eggs", JSON.stringify(found)); } catch {} }
+    toast.innerHTML = `${esc(text)}<small>Easter egg ${found.length} of ${Object.keys(EGGS).length} found: ${esc(EGGS[id])}</small>`;
+    toast.classList.add("show"); clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 4200);
+  };
+  const fly = (cls, html, ms) => { const el = document.createElement("div"); el.className = "egg-fly " + cls; el.innerHTML = html; document.body.appendChild(el); setTimeout(() => el.remove(), ms); };
+
+  // 1. click the title seven times
+  let titleClicks = 0, titleTimer;
+  const h1 = document.querySelector("header h1");
+  h1.addEventListener("click", () => {
+    clearTimeout(titleTimer); titleTimer = setTimeout(() => { titleClicks = 0; }, 1500);
+    if (++titleClicks < 7) return;
+    titleClicks = 0;
+    h1.classList.remove("egg-spin"); void h1.offsetWidth; h1.classList.add("egg-spin");
+    say("title", "You found the secret Key to Nowhere. It opens nothing. Congrats.");
+  });
+
+  // 2. press ALL ten times quickly
+  let rollClicks = 0, rollTimer;
+  $("zreset").addEventListener("click", () => {
+    clearTimeout(rollTimer); rollTimer = setTimeout(() => { rollClicks = 0; }, 2000);
+    if (++rollClicks < 10) return;
+    rollClicks = 0;
+    viewport.classList.remove("egg-roll"); void viewport.offsetWidth; viewport.classList.add("egg-roll");
+    setTimeout(() => viewport.classList.remove("egg-roll"), 1500);
+    say("roll", "Do a barrel roll!");
+  });
+
+  // 3-6. typed codes (not while typing in a search box)
+  const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
+  let keys = [], typed = "";
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
+    keys = [...keys, e.key.length === 1 ? e.key.toLowerCase() : e.key].slice(-10);
+    if (e.key.length === 1) typed = (typed + e.key.toLowerCase()).slice(-12);
+    if (keys.join() === KONAMI.join()) {
+      keys = [];
+      document.documentElement.classList.add("egg-dance");
+      setTimeout(() => document.documentElement.classList.remove("egg-dance"), 9000);
+      say("konami", "The infected heard the music. Everybody dance!");
+    } else if (typed.endsWith("santa")) {
+      typed = "";
+      fly("egg-sleigh", "&#127877;&#128759;&#129420;&#129420;", 6200);
+      say("santa", "Ho ho ho! Santa's off to drop keys in the Workshop attic.");
+    } else if (typed.endsWith("aminone")) {
+      typed = "";
+      const colors = ["#e23b45", "#f4f1ea", "#2f9e5b", "#ffd24a"];
+      for (let i = 0; i < 90; i++) {
+        const b = document.createElement("div"); b.className = "egg-bit";
+        b.style.cssText = `left:${Math.random() * 100}vw;background:${colors[i % 4]};--dx:${(Math.random() - .5) * 200}px;--r:${(Math.random() * 720) | 0}deg;animation-duration:${2.5 + Math.random() * 2.5}s;animation-delay:${Math.random() * .8}s`;
+        document.body.appendChild(b); setTimeout(() => b.remove(), 6500);
+      }
+      say("aminone", "Shout-out to Aminone's server for all the key spots!");
+    } else if (typed.endsWith("zombie")) {
+      typed = "";
+      fly("egg-zombie", "&#129503;", 11200);
+      say("zombie", "Braaains... no wait, keeeys.");
+    }
+  });
+}
+
 </script>
