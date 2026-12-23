@@ -552,14 +552,15 @@ const KEYS = [
   { id: "bounty", name: "Bountyfields Key", color: "#9335ef",
     quote: "This dusty metal key is labeled with the Bountyfields Foods branding.", loot: "Surplus weapons, cosmetics and grenades",
     doors: [[1447,1301,"Bountyfields trapdoor"]],
-    spawns: [[740,685,"s"],[945,849,"s"],[1007,596,"i"]] },
+    spawns: [[740,685,"s"],[945,849,"s"],[1007,596,"i"],[1741,800,"e"]] },
   { id: "arcade", name: "Fairview Arcade Key", wiki: "Arcade Basement Room Key", color: "#f226af",
     quote: "This unusually greasy key unlocked the basement room within the Arcade.", loot: "None listed",
     doors: [[702,680,"Arcade basement"]],
     spawns: [[609,1452,"i"],[693,845,"c"],[966,1368,"c"],[938,854,"c"]] },
-  { id: "huron", name: "Huron General Store Key", color: "#01ff00", loot: "Not documented yet",
+  { id: "huron", name: "Huron General Store Key", wiki: "General Store Shed Key", color: "#01ff00",
+    quote: "This key unlocks shed behind the Huron general store.", loot: "Not documented yet",
     doors: [[257,1346,"General store"]],
-    spawns: [[282,1086,"i"],[282,648,"i"],[540,842,"i"],[995,594,"i"],[1457,778,"i"]] },
+    spawns: [[282,1086,"i"],[282,648,"i"],[540,842,"i"],[995,594,"i"],[1457,778,"i"],[1421,338,"c"]] },
   { id: "jrotc", name: "JROTC Camp Key", wiki: "JROTC Camp Basement Key", color: "#ff56f7",
     quote: "This key unlocks the basement at the military JROTC campground.", loot: "EMS Medkit, Mk2 Frag Grenade",
     doors: [[1295,514,"Camp basement"]],
@@ -596,17 +597,13 @@ const KEYS = [
   { id: "santaAttic", name: "Santa's Workshop Attic Key", color: "#ff3b6b", event: "Christmas event",
     quote: "This festive key unlocks the attic in Santa's Workshop. It can be found during Christmas.", loot: "\"Santa's Pig\", 7.62mm Plastic Balls",
     note: "Christmas only.",
-    doors: [[435,882,"Attic, Santa's Workshop"]],
-    spawns: [[534,901,"s"],[486,849,"s"],[435,905,"s"]] },
+    doors: [[457,874,"Attic, Santa's Workshop"]],
+    spawns: [[515,893,"s"],[490,857,"s"],[450,883,"s"],[476,900,"s"]] },
   { id: "iceTreasure", name: "Ice Fortress Treasure Key", color: "#7fd8ff", event: "Christmas event",
     quote: "This frozen key unlocks the treasure room in the Ice Fortress. It can be found during Christmas.", loot: "Ice Queen cosmetics (unconfirmed)",
     note: "Christmas only.",
     doors: [[1161,1558,"Ice Fortress Treasure Trapdoor"]],
     spawns: [[1169,1562,"s"],[1173,1551,"s"]] },
-  { id: "iceKey2", name: "Ice Fortress Secret Door Key", color: "#c4f3ff", event: "Christmas event", loot: "Not documented yet",
-    note: "Christmas only. No key spots known yet.",
-    doors: [[1190,1560,"Ice Fortress Secret Door"]],
-    spawns: [] },
 ];
 // Photos shared in Aminone's Discord (#key-locations and #media). at: the spot on this map (null when the post
 // didn't say where); kind: s/e/i/c as above, d for a door; rough: the post only named the town.
@@ -670,11 +667,13 @@ const SHOTS = [
   { k: "arcade", at: [1718, 1345], kind: "s", rough: true, where: "Old Mine, in one of the tents", imgs: ["n193306_0", "n193306_1"] },
   { k: "militiaQ", at: [494, 734], kind: "s", where: "In a truck between Beaufort and Fairview (from the posted map pin)", imgs: ["n432549_0", "n432549_2", "n432549_1"] },
   { k: "militiaS", at: null, kind: "s", where: "On a table (the post didn't say where)", imgs: ["n193114_0"] },
-  { k: "santaAttic", at: [534, 901], kind: "s", where: "On a desk by the monitors, Santa's Workshop", imgs: ["ea4212f90", "e8d5e4807"] },
-  { k: "santaAttic", at: [486, 849], kind: "s", where: "On a desk up the walkway, Santa's Workshop", imgs: ["e3c2de248", "e074e94cf"] },
-  { k: "santaAttic", at: [435, 905], kind: "s", where: "On the green armchair by the snowman, Santa's Workshop", imgs: ["e7ba39bd4", "ed3251f63"] },
+  { k: "santaAttic", at: [515, 893], kind: "s", where: "On a desk by the monitors, Santa's Workshop", imgs: ["ea4212f90", "e8d5e4807"] },
+  { k: "santaAttic", at: [490, 857], kind: "s", where: "On a desk up the walkway, Santa's Workshop", imgs: ["e3c2de248", "e074e94cf"] },
+  { k: "santaAttic", at: [450, 883], kind: "s", where: "On the green armchair by the snowman, Santa's Workshop", imgs: ["e7ba39bd4", "ed3251f63"] },
   { k: "iceTreasure", at: [1169, 1562], kind: "s", where: "On the desk in the room with the cauldron, Ice Fortress", imgs: ["e4ab45533"] },
   { k: "iceTreasure", at: [1173, 1551], kind: "s", where: "On a dresser by the throne hall, Ice Fortress", imgs: ["e7ce9d716", "e2d852e86"] },
+  { k: "santaAttic", at: [476, 900], kind: "s", where: "On the blue drawers by the window, Santa's Workshop", imgs: ["e58ba1286"] },
+  { k: "huron", at: [1421, 338], kind: "c", where: "In a container inside a building at Magnolia", imgs: ["e571fc298", "ed6e68e73", "e68e9bace"] },
 ];
 const shotUrl = (n) => typeof n === "string" ? `pics/k/${n}.webp` : `pics/k/d${String(n).padStart(2, "0")}.webp`;
 // Tie each photo to the spot or door it shows, adding the spot when the map didn't have it yet
@@ -1647,7 +1646,7 @@ if (APP_MODE) console.log("AR2READY");
     <h2 id="xmasTitle">Merry Christmas!</h2>
     <p>New on the map this month:</p>
     <ul>
-      <li><b>Christmas event keys:</b> the Santa's Workshop Attic Key with three spawn spots, the Ice Fortress Treasure Key with two, and the Ice Fortress Secret Door Key. They're under "Christmas event" in the key list.</li>
+      <li><b>Christmas event keys:</b> the Santa's Workshop Attic Key with four spawn spots and the Ice Fortress Treasure Key with two. They're under "Christmas event" in the key list.</li>
       <li><b>The snowy Christmas map</b>, with Santa's Workshop and the Ice Fortress.</li>
       <li><b>Two new keys</b> from the Dec 12 update: the Beaufort Cave Key and the Salem Church Key.</li>
       <li><b>Photos</b> of key spots, doors and keyrooms from the community. Tick "Only spots that still need a photo" to see what's still missing.</li>
