@@ -49,13 +49,14 @@ h1 { font-family: var(--display); font-weight: 700; font-size: 30px; letter-spac
 .viewport { position: relative; width: 100%; max-height: 100%; aspect-ratio: 2000 / 1850; overflow: hidden; border-radius: 0; border: 0; background: var(--sea); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
 @container (min-aspect-ratio: 2000/1850) { .viewport { width: auto; height: 100%; } }
 .viewport.dragging { cursor: grabbing; }
-.stage { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
+.stage { position: absolute; inset: 0; transform-origin: 0 0; }
+html.overlay .stage { will-change: transform; }   /* in the zoomable map this made markers blurry */
 .stage.animate { transition: transform .45s cubic-bezier(.2,.7,.2,1); }
 .stage img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; }
 .links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .links line { vector-effect: non-scaling-stroke; stroke-linecap: round; }
-.links .casing { stroke: rgba(8,11,13,.75); stroke-width: 5.5; }
-.links .route { stroke-width: 2.5; }
+.links .casing { stroke: rgba(8,11,13,.75); stroke-width: calc(5.5px / var(--z, 1)); }
+.links .route { stroke-width: calc(2.5px / var(--z, 1)); }
 
 /* Markers copy the community map's shapes: dot, dot with a center pip, vertical bar, horizontal bar, ring */
 .pin { position: absolute; width: 0; height: 0; }
@@ -166,7 +167,7 @@ html.overlay .mapnote { display: none; }
 .detail h2 { font-family: var(--display); font-weight: 700; font-size: 22px; text-transform: uppercase; letter-spacing: .02em; margin: 0 0 4px; line-height: 1.1; text-wrap: balance; display: flex; align-items: center; gap: 9px; }
 .detail h2 .sw { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid rgba(0,0,0,.7); }
 .detail .quote { color: var(--muted); font-style: italic; margin: 0 0 10px; }
-.shot { margin: 6px 0 12px; }
+figure.shot { margin: 6px 0 12px; }   /* not .shot: map pins with a photo have that class too */
 .shot-imgs { display: flex; flex-wrap: wrap; gap: 4px; }
 .shot-imgs .ph { display: block; padding: 0; cursor: zoom-in; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); background: var(--panel-2); }
 .shot-imgs .ph:hover { border-color: var(--accent); }
@@ -259,9 +260,9 @@ html.overlay .mapnote { display: none; }
 .viewport.picking { cursor: crosshair; }
 .routes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .routes line { vector-effect: non-scaling-stroke; stroke-linecap: round; }
-.routes .casing { stroke: rgba(8,11,13,.8); stroke-width: 7; }
-.routes .leg { stroke: #f4f1e8; stroke-width: 3; }
-.routes .leg.home { stroke-dasharray: 2 7; }
+.routes .casing { stroke: rgba(8,11,13,.8); stroke-width: calc(7px / var(--z, 1)); }
+.routes .leg { stroke: #f4f1e8; stroke-width: calc(3px / var(--z, 1)); }
+.routes .leg.home { stroke-dasharray: calc(2px / var(--z, 1)) calc(7px / var(--z, 1)); }
 .stopnum { position: absolute; width: 0; height: 0; z-index: 7; }
 .stopnum span { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%) scale(calc(var(--ms, 1) * var(--fit, 1) / var(--z, 1))); width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #f4f1e8; color: #11161a; font-family: var(--mono); font-size: 11px; border: 2px solid rgba(0,0,0,.75); box-shadow: 0 2px 6px rgba(0,0,0,.5); }
 .stopnum.start span { background: var(--accent); color: #241703; }
@@ -582,9 +583,10 @@ const KEYS = [
     quote: "This key unlocks the Hustler's car trunk at the Ashland Police Department.", loot: "Hustler's Glasses (unconfirmed)",
     doors: [[1077,1256,"Hustler's car trunk, Police Department"]],
     spawns: [[646,673,"s"]] },
-  { id: "costume", name: "Costume Trunk Key", color: "#b97a57", loot: "Not documented yet",
+  { id: "costume", name: "Costume Trunk Key", color: "#b97a57",
+    quote: "This key unlocks the utility trunk within the film production set warehouse.", loot: "Not documented yet",
     doors: [[757,739,"Costume Trunk, movie set"]],
-    spawns: [[395,839,"i"],[1416,327,"i"],[291,1272,"c"]] },
+    spawns: [[395,839,"i"],[1416,327,"i"],[291,1272,"c"],[542,956,"c"]] },
   { id: "beaufortCave", name: "Beaufort Cave Key", color: "#3ee0c8", loot: "Not documented yet",
     note: "New in the Dec 12 update.",
     doors: [[262,777,"Locked door in Beaufort's cave"]],
@@ -598,12 +600,12 @@ const KEYS = [
     quote: "This festive key unlocks the attic in Santa's Workshop. It can be found during Christmas.", loot: "\"Santa's Pig\", 7.62mm Plastic Balls",
     note: "Christmas only.",
     doors: [[457,874,"Attic, Santa's Workshop"]],
-    spawns: [[515,893,"s"],[490,857,"s"],[450,883,"s"],[476,900,"s"]] },
+    spawns: [[515,893,"s"],[490,857,"s"],[450,883,"s"],[476,900,"s"],[472,904,"s"],[446,885,"s"]] },
   { id: "iceTreasure", name: "Ice Fortress Treasure Key", color: "#7fd8ff", event: "Christmas event",
     quote: "This frozen key unlocks the treasure room in the Ice Fortress. It can be found during Christmas.", loot: "Ice Queen cosmetics (unconfirmed)",
     note: "Christmas only.",
     doors: [[1161,1558,"Ice Fortress Treasure Trapdoor"]],
-    spawns: [[1169,1562,"s"],[1173,1551,"s"]] },
+    spawns: [[1169,1562,"s"],[1173,1551,"s"],[1171,1557,"s"]] },
 ];
 // Photos shared in Aminone's Discord (#key-locations and #media). at: the spot on this map (null when the post
 // didn't say where); kind: s/e/i/c as above, d for a door; rough: the post only named the town.
@@ -674,6 +676,10 @@ const SHOTS = [
   { k: "iceTreasure", at: [1173, 1551], kind: "s", where: "On a dresser by the throne hall, Ice Fortress", imgs: ["e7ce9d716", "e2d852e86"] },
   { k: "santaAttic", at: [476, 900], kind: "s", where: "On the blue drawers by the window, Santa's Workshop", imgs: ["e58ba1286"] },
   { k: "huron", at: [1421, 338], kind: "c", where: "In a container inside a building at Magnolia", imgs: ["e571fc298", "ed6e68e73", "e68e9bace"] },
+  { k: "santaAttic", at: [472, 904], kind: "s", where: "On a metal table next to a big green present, Santa's Workshop", imgs: ["e8e573102"] },
+  { k: "santaAttic", at: [446, 885], kind: "s", where: "On the hay by the reindeer skeleton, Santa's Workshop", imgs: ["e1aae7341"] },
+  { k: "iceTreasure", at: [1171, 1557], kind: "s", where: "On the wooden crates beside the chained statue, Ice Fortress", imgs: ["ebdc0cccc", "e1b43ca8d"] },
+  { k: "costume", at: [542, 956], kind: "c", where: "In the large chest by the bed, Shaggy's Shack", imgs: ["e5ba937c5", "e371f9a3b", "e5e5bd865"] },
 ];
 const shotUrl = (n) => typeof n === "string" ? `pics/k/${n}.webp` : `pics/k/d${String(n).padStart(2, "0")}.webp`;
 // Tie each photo to the spot or door it shows, adding the spot when the map didn't have it yet
@@ -870,7 +876,7 @@ function highlight(k, picked) {
 
 // ---------- pan & zoom ----------
 let z = 1, tx = 0, ty = 0;
-const ZMIN = 1, ZMAX = 6;
+const ZMIN = 1, ZMAX = 8;   // enough to separate spots a few pixels apart; much more and clicks start missing small markers
 function size() { return viewport.getBoundingClientRect(); }
 function clamp() {
   const r = size();
@@ -1646,7 +1652,7 @@ if (APP_MODE) console.log("AR2READY");
     <h2 id="xmasTitle">Merry Christmas!</h2>
     <p>New on the map this month:</p>
     <ul>
-      <li><b>Christmas event keys:</b> the Santa's Workshop Attic Key with four spawn spots and the Ice Fortress Treasure Key with two. They're under "Christmas event" in the key list.</li>
+      <li><b>Christmas event keys:</b> the Santa's Workshop Attic Key with six spawn spots and the Ice Fortress Treasure Key with three. They're under "Christmas event" in the key list.</li>
       <li><b>The snowy Christmas map</b>, with Santa's Workshop and the Ice Fortress.</li>
       <li><b>Two new keys</b> from the Dec 12 update: the Beaufort Cave Key and the Salem Church Key.</li>
       <li><b>Photos</b> of key spots, doors and keyrooms from the community. Tick "Only spots that still need a photo" to see what's still missing.</li>
